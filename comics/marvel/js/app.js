@@ -58,7 +58,7 @@ function shortStudio(s){return {'Marvel Studios / Disney':'Marvel Studios / Disn
 
 /* ---------- state ---------- */
 var S={tab:'chars',q:'',f:{},shown:PAGE,stack:[],map:{seg:'f',sel:['f',null],q:''}};
-var TABS=['chars','comics','arcs','films','map','about'];
+var TABS=['story','chars','comics','arcs','films','map','about'];
 function fv(k,d){return S.f[S.tab+'.'+k]!=null?S.f[S.tab+'.'+k]:d}
 function setf(k,v){S.f[S.tab+'.'+k]=v;S.shown=PAGE}
 
@@ -176,7 +176,7 @@ function card(t,e){
   else if(t==='v'){tag='<div class="tag">'+esc(e.kd)+'</div>';sub=[yrs(e),e.cnt?e.cnt+' issue'+(e.cnt>1?'s':''):''].filter(Boolean).join(' · ');if(vFilms[e.i])badge='<span class="badge">film link</span>'}
   else if(t==='a'){tag='<div class="tag">'+esc(e.ty)+'</div>';sub='';var n=(aFilms[e.i]||[]).length;if(n)badge='<span class="badge">'+n+' film'+(n>1?'s':'')+'</span>'}
   else{tag='<div class="tag">'+esc(e.y||'TBA')+' · '+esc(shortStudio(e.studio))+'</div>';sub=e.fk||'';var n2=(e.ar||[]).length;if(n2)badge='<span class="badge">'+n2+' source'+(n2>1?'s':'')+'</span>'}
-  return '<button class="card" data-open="'+t+':'+e.i+'">'+badge+imgTag(e,t,'thumb')+'<div class="body">'+tag+'<h3>'+esc(t==='v'?vname(e):e.n)+'</h3>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'<div class="sum">'+esc(e.s)+'</div></div></button>';
+  return '<button class="card" data-open="'+t+':'+e.i+'">'+badge+imgTag(e,t,'thumb')+'<div class="body">'+tag+'<h3>'+esc(t==='v'?vname(e):e.n)+'</h3>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'<div class="sum">'+esc(e.who||e.s)+'</div></div></button>';
 }
 var curList=[];
 function tchar(){return {chars:'c',comics:'v',arcs:'a',films:'f'}[S.tab]}
@@ -273,9 +273,25 @@ function detail(t,i){
     rel+=relBlock('Related comic series','inferred from lead characters',vo.filter(function(x){return x[1]==='L'}).slice(0,16).map(function(x){return lk('v',x[0],yrs(VO[x[0]]))}));
   }
   var hasMap=(t==='f')||(t==='c'&&cFilms[i])||(t==='a'&&aFilms[i])||(t==='v'&&vFilms[i]);
-  h='<div class="head">'+imgTag(e,t)+'<div class="t"><div>'+tag+'</div><h2>'+esc(title)+'</h2>'+(alt?'<div class="alt">'+esc(alt)+'</div>':'')+'<p>'+esc(e.s)+'</p>'+srcNote(e)+'</div></div><div class="in">'+facts(fr)+rel+'</div>'+
+  h='<div class="head">'+imgTag(e,t)+'<div class="t"><div>'+tag+'</div><h2>'+esc(title)+'</h2>'+(alt?'<div class="alt">'+esc(alt)+'</div>':'')+(e.who?'<p class="who">'+esc(e.who)+'</p>':'<p>'+esc(e.s)+'</p>'+srcNote(e))+'</div></div><div class="in">'+profile(e)+facts(fr)+rel+'</div>'+
     '<div class="nav"><button class="btn" data-back="1">'+(S.stack.length>1?'← Back':'Close')+'</button><span>'+(hasMap?'<button class="btn" data-tomap="'+t+':'+i+'">Show in Connections</button> ':'')+'<button class="btn red" data-close="1">Close ✕</button></span></div>';
   return h;
+}
+function profile(e){
+  if(!e.who)return '';
+  var h='';
+  if(e.pw)h+='<div class="pf"><h4>Powers and skills</h4><p>'+esc(e.pw)+'</p></div>';
+  if(e.st)h+='<div class="pf"><h4>Their story</h4><p>'+esc(e.st)+'</p></div>';
+  if(e.mv)h+='<div class="pf"><h4>In films and TV</h4><p>'+esc(e.mv)+'</p></div>';
+  return h?'<div class="pfs">'+h+'</div>':'';
+}
+function storyLinks(html){
+  return html.replace(/\{([cfa]):(\d+)(?:\|([^}]*))?\}/g,function(m,t,i,l){var e=ARR[t][+i];if(!e)return esc(l||'');return '<button class="slink" data-open="'+t+':'+i+'">'+esc(l||e.n)+'</button>'});
+}
+function renderStory(){
+  var st=MG.story||{sections:[]};
+  var toc='<nav class="toc">'+st.sections.map(function(x){return '<a href="#" data-jump="'+x.id+'">'+esc(x.title)+'</a>'}).join('')+'</nav>';
+  $('#main').innerHTML='<div class="hero"><div><h1>The story so far, and Avengers: Doomsday</h1><p>The whole Marvel story in plain words, from the first comics to the newest film. Tap any coloured name to read about that character. Updated '+esc(st.updated||'')+'.</p></div></div><div class="story">'+toc+st.sections.map(function(x){return '<section class="box" id="s-'+x.id+'"><h2>'+esc(x.title)+'</h2>'+storyLinks(x.html)+'</section>'}).join('')+'</div>';
 }
 function openEnt(t,i,noPush){
   if(!ARR[t]||!ARR[t][i])return;
@@ -342,12 +358,13 @@ function mapPanel(){
 function render(){
   document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.tab===S.tab)});
   renderChips();
-  if(S.tab==='about')renderAbout();else if(S.tab==='map')renderMap();else renderList();
+  if(S.tab==='about')renderAbout();else if(S.tab==='story')renderStory();else if(S.tab==='map')renderMap();else renderList();
 }
 function goTab(t){S.tab=t;S.q='';S.shown=PAGE;render();window.scrollTo(0,0);if(!S.stack.length)try{history.replaceState(null,'','#'+t)}catch(e){}}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(ev){
+  var j=ev.target.closest('[data-jump]');if(j){ev.preventDefault();var sx=document.getElementById('s-'+j.dataset.jump);if(sx)sx.scrollIntoView({behavior:'smooth'});return}
   var el=ev.target.closest('[data-tab],[data-chip],[data-open],[data-more],[data-back],[data-close],[data-seg],[data-map],[data-tomap]');
   if(!el){if(ev.target.id==='modal')closeModal();return}
   var d=el.dataset;
