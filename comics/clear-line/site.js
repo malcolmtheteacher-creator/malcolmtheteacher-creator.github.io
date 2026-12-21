@@ -144,7 +144,8 @@ function escapeHtml(value) {
   return String(value).replaceAll("&", "&" + "amp;").replaceAll("<", "&" + "lt;").replaceAll(">", "&" + "gt;");
 }
 function markNav() {
-  const id = (location.hash || "#home").slice(1).split("-")[0];
+  const page = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
+  const id = (page === "index" ? "home" : page).split("-")[0];
   const map = { home: "home", albums: "albums", album: "albums", characters: "characters", character: "characters", herge: "herge", franchise: "franchise", library: "library", english: "english", lesson: "english" };
   document.querySelectorAll(".nav a").forEach((link) => link.classList.toggle("on", link.dataset.nav === (map[id] || "home")));
 }
@@ -161,7 +162,6 @@ bindChips("theme-chips", "theme", "theme");
 bindBookChips("kind-chips", "kind", "kind");
 bindBookChips("audience-chips", "audience", "audience");
 document.querySelectorAll(".quiz").forEach(mountQuiz);
-window.addEventListener("hashchange", markNav);
 markNav();
 if (!storeOk) {
   const note = document.createElement("p");
